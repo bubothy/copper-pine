@@ -1,0 +1,100 @@
+{% extends "base.html" %}
+{% from "macros/charts.html" import line_chart, bars %}
+{% from "macros/ui.html" import table_skeleton %}
+{% block title %}Overview — Copper &amp; Pine{% endblock %}
+
+{% block main %}
+<div class="page-head">
+  <div class="page-head-main">
+    <h1>Overview</h1>
+    <p class="lede">{{ sentence }}</p>
+  </div>
+  <div class="page-head-side">
+    <p class="side-line">{{ report.label }}</p>
+    <p class="side-note">Net of {{ fee_pct|round(0)|int }}% distribution. Figures in {{ currency.code }}.</p>
+  </div>
+</div>
+
+<section class="overview-top">
+  <div class="headline-block">
+    <p class="metric-label">Net revenue, {{ 'December 2026' if report.key == 'this_month' else report.label }}</p>
+    <p class="figure">{{ headline.net|money(currency) }}</p>
+    <p class="figure-note">{{ headline.streams|num }} streams after the distributor's fee.</p>
+    <dl class="stat-list">
+      <div><dt>Gross</dt><dd class="numeric">{{ headline.gross|money(currency) }}</dd></div>
+      <div><dt>Distribution fee</dt><dd class="numeric">−{{ (headline.gross - headline.net)|money(currency) }}</dd></div>
+      <div><dt>November net</dt><dd class="numeric">{{ headline.prev_net|money(currency) }}</dd></div>
+      <div><dt>Change on November</dt><dd class="numeric">{{ headline.delta|money(currency, 0, true) }}</dd></div>
+    </dl>
+  </div>
+
+  <div class="trend-block">
+    <div class="section-head">
+      <h2>Net revenue, twelve months</h2>
+      <p class="section-note">{{ chart.first_label }} to {{ chart.last_label }}, {{ currency.code }}</p>
+    </div>
+    {{ line_chart(chart, currency, 'Net revenue by month') }}
+  </div>
+</section>
+
+<section class="overview-middle">
+  <div class="platform-block">
+    <div class="section-head">
+      <h2>Where it came from</h2>
+      <p class="section-note">{{ report.short_label }}, net of distribution</p>
+    </div>
+    {{ bars(platforms, currency, bar_max) }}
+    {% set store = platforms | selectattr('id', 'equalto', 'bandcamp') | list | first %}
+    <p class="footnote">Bandcamp pays 2.8 times Spotify per stream and carries
+      {{ store.share|pct }} of streams but {{ store.net|money(currency) }} of net revenue.
+      {{ platforms[0].name }} still sets the volume.</p>
+  </div>
+
+  <div class="movers-block">
+    <div class="section-head">
+      <h2>Top movers</h2>
+      <div class="segmented" role="group" aria-label="Rank movers by">
+        <a href="/?{{ qs(region='movers', metric='streams') }}"
+           hx-get="/?{{ qs(region='movers', metric='streams') }}"
+           hx-target="#movers-region" hx-swap="innerHTML" hx-indicator="#movers-region"
+           class="{{ 'is-current' if metric != 'revenue' }}">Streams</a>
+        <a href="/?{{ qs(region='movers', metric='revenue') }}"
+           hx-get="/?{{ qs(region='movers', metric='revenue') }}"
+           hx-target="#movers-region" hx-swap="innerHTML" hx-indicator="#movers-region"
+           class="{{ 'is-current' if metric == 'revenue' }}">Revenue</a>
+      </div>
+    </div>
+    <div id="movers-region" class="region" aria-live="polite">
+      {% include "partials/overview_movers.html" %}
+    </div>
+  </div>
+</section>
+
+<section class="changes-block">
+  <div class="section-head">
+    <h2>What changed</h2>
+    <p class="section-note">{{ report.end|month }} against {{ report.prev_end|month }}</p>
+  </div>
+  {% if changes %}
+  <ol class="changes">
+    {% for item in changes %}
+    <li class="change-row">
+      <div class="change-main">
+        <p class="change-subject">{{ item.subject }}</p>
+        <p class="change-note">{{ item.note }}</p>
+      </div>
+      <p class="change-value numeric">
+        {% if item.unit == 'USD' %}{{ item.delta|money(currency, 0, true) }}
+        {% elif item.unit == 'streams' %}{{ item.delta|num }}
+        {% elif item.unit == 'releases' %}{{ item.delta|num }} {{ 'release' if item.delta == 1 else 'releases' }}
+        {% else %}{{ item.delta|num }} rows{% endif %}
+      </p>
+      <p class="change-kind">{{ item.kind }}</p>
+    </li>
+    {% endfor %}
+  </ol>
+  {% else %}
+  <p class="empty-inline">No change entries for this month yet. They arrive with the distributor file.</p>
+  {% endif %}
+</section>
+{% endblock %}

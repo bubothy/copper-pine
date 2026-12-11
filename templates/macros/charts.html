@@ -1,0 +1,55 @@
+{% macro line_chart(chart, currency, series_label, unit='money') %}
+{% set fmt = currency %}
+<figure class="chart-figure">
+  <svg class="chart" viewBox="0 0 {{ chart.width }} {{ chart.height }}" role="img"
+       aria-label="{{ series_label }}, {{ chart.first_label }} to {{ chart.last_label }}. Last {{ chart.last.value|money(fmt) if unit == 'money' else chart.last.value|num }}, highest {{ chart.max|money(fmt) if unit == 'money' else chart.max|num }}.">
+    {% for tick in chart.ticks %}
+      <line class="grid-line" x1="{{ chart.gutter }}" x2="{{ chart.width }}" y1="{{ tick.y }}" y2="{{ tick.y }}"></line>
+      <text class="axis-label" x="0" y="{{ tick.y + 3.5 }}">{{ tick.value|short }}</text>
+    {% endfor %}
+    <line class="axis-line" x1="{{ chart.gutter }}" x2="{{ chart.width }}" y1="{{ chart.baseline }}" y2="{{ chart.baseline }}"></line>
+    <path class="chart-area" d="{{ chart.area }}"></path>
+    <path class="chart-line" d="{{ chart.path }}"></path>
+    {% for point in chart.points %}
+      {% if loop.last or (loop.index0 % 4 == 0 and loop.length - loop.index0 > 2) %}
+        <text class="x-label{{ ' x-label-first' if loop.first }}{{ ' x-label-last' if loop.last }}"
+              x="{{ point.x }}" y="{{ chart.height - 3 }}"
+              text-anchor="{{ 'end' if loop.last else ('start' if loop.first else 'middle') }}">{{ point.label }}</text>
+      {% endif %}
+    {% endfor %}
+    {% if chart.last %}
+      <circle class="chart-dot" cx="{{ chart.last.x }}" cy="{{ chart.last.y }}" r="3"></circle>
+      <text class="mark-label" x="{{ chart.last.x }}" y="{{ chart.last.y - 10 }}" text-anchor="end">{{ chart.last.value|money(fmt) if unit == 'money' else chart.last.value|num }}</text>
+    {% endif %}
+  </svg>
+  <figcaption>
+    {% if unit == 'money' %}{{ series_label }}, {{ currency.code }}{% else %}{{ series_label }}, all platforms{% endif %}.
+    Peak {{ chart.max|money(fmt) if unit == 'money' else chart.max|num }}{% if chart.last.value != chart.max %}, last {{ chart.last.value|money(fmt) if unit == 'money' else chart.last.value|num }}{% endif %}.
+    December figures are provisional.
+  </figcaption>
+</figure>
+{% endmacro %}
+
+{% macro sparkline(spark, label) %}
+<svg class="spark" viewBox="0 0 {{ spark.width }} {{ spark.height }}" width="{{ spark.width }}" height="{{ spark.height }}" role="img" aria-label="{{ label }}">
+  <title>{{ label }}</title>
+  <path class="spark-area" d="{{ spark.area }}"></path>
+  <path class="spark-line" d="{{ spark.path }}"></path>
+  {% if spark.last %}<circle class="spark-dot" cx="{{ spark.last.x }}" cy="{{ spark.last.y }}" r="1.9"></circle>{% endif %}
+</svg>
+{% endmacro %}
+
+{% macro bars(platforms, currency, maximum) %}
+<ol class="bars">
+  {% for item in platforms %}
+  <li class="bar-row">
+    <span class="bar-name">{{ item.name }}</span>
+    <span class="bar-track" aria-hidden="true">
+      <span class="bar-fill{{ ' is-top' if loop.first }}" style="width: {{ item.net|bar_pct(maximum) }}%"></span>
+    </span>
+    <span class="bar-value numeric">{{ item.net|money(currency) }}</span>
+    <span class="bar-share numeric">{{ item.share|pct }}</span>
+  </li>
+  {% endfor %}
+</ol>
+{% endmacro %}

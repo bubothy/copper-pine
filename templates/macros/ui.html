@@ -1,0 +1,69 @@
+{% macro table_skeleton(cols=6, rows=8, caption='') %}
+<div class="skeleton" aria-hidden="true">
+  <div class="sk-table" style="--cols: {{ cols }}">
+    <div class="sk-row sk-row-head">
+      {% for i in range(cols) %}<span class="sk-cell"></span>{% endfor %}
+    </div>
+    {% for i in range(rows) %}
+      <div class="sk-row">
+        {% for c in range(cols) %}
+          <span class="sk-cell" style="width: {{ [92, 64, 78, 52, 40, 58, 36, 70][(i * cols + c) % 8] }}%"></span>
+        {% endfor %}
+      </div>
+    {% endfor %}
+  </div>
+  {% if caption %}<p class="skeleton-note">{{ caption }}</p>{% endif %}
+</div>
+{% endmacro %}
+
+{% macro movers_skeleton() %}
+<div class="skeleton" aria-hidden="true">
+  <div class="sk-table" style="--cols: 3">
+    {% for i in range(6) %}
+      <div class="sk-row">
+        <span class="sk-cell" style="width: 76%"></span>
+        <span class="sk-cell" style="width: 52%"></span>
+        <span class="sk-cell" style="width: 64%"></span>
+      </div>
+    {% endfor %}
+  </div>
+</div>
+{% endmacro %}
+
+{% macro board_skeleton() %}
+<div class="skeleton" aria-hidden="true">
+  <div class="sk-board">
+    {% for i in range(4) %}
+      <div class="sk-column">
+        <span class="sk-cell" style="width: 42%; height: 16px"></span>
+        {% for n in range(3) %}
+          <span class="sk-block" style="height: {{ 84 + (n * 11) % 34 }}px"></span>
+        {% endfor %}
+      </div>
+    {% endfor %}
+  </div>
+</div>
+{% endmacro %}
+
+{% macro empty_state(title, body, href, label) %}
+<div class="empty-state" role="status">
+  <p class="empty-title">{{ title }}</p>
+  <p class="empty-body">{{ body }}</p>
+  <a class="btn btn-accent" href="{{ href }}">{{ label }}</a>
+</div>
+{% endmacro %}
+
+{% macro status_word(status) %}
+  {%- if status == 'live' -%}<span>Live</span>
+  {%- elif status == 'scheduled' -%}<span>Scheduled</span>
+  {%- elif status == 'archived' -%}<span>Archived</span>
+  {%- elif status == 'pulled' -%}<span>Pulled</span>
+  {%- else -%}<span>{{ status }}</span>{%- endif -%}
+{% endmacro %}
+
+{% macro kind_word(kind) %}
+  {%- if kind == 'missing_isrc' -%}Missing ISRC
+  {%- elif kind == 'duplicate_upload' -%}Duplicate delivery
+  {%- elif kind == 'unmatched_artist' -%}Unmatched artist
+  {%- else -%}{{ kind }}{%- endif -%}
+{% endmacro %}

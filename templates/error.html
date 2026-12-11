@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+{% block title %}View failed — Copper &amp; Pine{% endblock %}
+
+{% block main %}
+<div class="page-head">
+  <div class="page-head-main">
+    <h1>{% if status_code == 404 %}Page not found{% else %}That view could not be built{% endif %}</h1>
+    <p class="lede">
+      {% if message %}{{ message }}
+      {% elif request and request.query_params.get('fail') %}The server raised a view error on purpose, because the
+        address carries ?fail=1. Nothing was written to the ledger.
+      {% else %}The query behind this view failed before it could return rows. Nothing was written to the ledger.
+      {% endif %}
+    </p>
+  </div>
+  <div class="page-head-side">
+    <p class="side-line">{{ status_code or 500 }}</p>
+    <p class="side-note">{{ region|capitalize if region else request.url.path }}</p>
+  </div>
+</div>
+
+<div class="error-detail">
+  <dl class="fact-list">
+    <div><dt>View</dt><dd>{{ region|capitalize if region else 'Unknown' }}</dd></div>
+    <div><dt>Period</dt><dd>{{ report.label }}</dd></div>
+    <div><dt>Currency</dt><dd>{{ currency.code }}</dd></div>
+    <div><dt>Request</dt><dd class="numeric">{{ request.url.path }}{% if request.url.query %}?{{ request.url.query }}{% endif %}</dd></div>
+  </dl>
+  <p class="error-help">The rest of the dashboard still works. Retry this view, or go back to the overview and
+    change the period.</p>
+  <div class="form-actions">
+    <a class="btn btn-accent" href="{{ retry_url }}">Try again</a>
+    <a class="text-link" href="/">Back to the overview</a>
+  </div>
+</div>
+{% endblock %}
