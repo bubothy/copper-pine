@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% block title %}Press &amp; playlists — Copper &amp; Pine{% endblock %}
+
+{% block main %}
+<div class="page-head">
+  <div class="page-head-main">
+    <h1>Press &amp; playlists</h1>
+    <p class="lede">{{ reach_90|num }} people reached in the last 90 days across {{ outlets|length }} outlets.
+      Playlists carry the reach; reviews carry the catalogue story.</p>
+  </div>
+  <div class="page-head-side">
+    <p class="side-line">{{ coverage|length }} coverage items</p>
+    <p class="side-note">Reach counts playlist adds, reads and listeners in each outlet's own reporting, summed without removing overlap.</p>
+  </div>
+</div>
+
+<div class="views">
+  <span class="views-label">Show</span>
+  {% for key, label in [('all','Everything'), ('press','Press'), ('radio','Radio'), ('playlist','Playlists')] %}
+  <a class="view{{ ' is-current' if key == kind }}"
+     href="/press?{{ qs(kind=key) }}" hx-get="/press?{{ qs(kind=key) }}"
+     hx-target="#press-region" hx-push-url="true" hx-indicator="#press-region">{{ label }}</a>
+  {% endfor %}
+</div>
+
+<div id="press-region" class="region" aria-live="polite">
+  {% include "partials/press_results.html" %}
+</div>
+{% endblock %}

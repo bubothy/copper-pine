@@ -1,0 +1,85 @@
+{% extends "base.html" %}
+{% block title %}Catalogue — Copper &amp; Pine{% endblock %}
+
+{% block main %}
+<div class="page-head">
+  <div class="page-head-main">
+    <h1>Catalogue</h1>
+    <p class="lede">240 releases from 12 artists. Streams and revenue cover {{ report.label }}; sort by what moved.</p>
+  </div>
+  <div class="page-head-side">
+    <p class="side-line">{{ total }} releases match</p>
+    <p class="side-note">{{ view_note }}</p>
+  </div>
+</div>
+
+<div class="views">
+  <span class="views-label">Saved views</span>
+  {% for key, meta in views.items() %}
+    <a class="view{{ ' is-current' if key == view }}"
+       href="/catalogue?{{ qs(view=key, q='', artist='', format='', status='', page='') }}"
+       hx-get="/catalogue?{{ qs(view=key, q='', artist='', format='', status='', page='') }}"
+       hx-target="#cat-region" hx-push-url="true" hx-indicator="#cat-region">{{ meta.label }}</a>
+  {% endfor %}
+</div>
+
+<form class="filters" method="get" action="/catalogue"
+      hx-get="/catalogue" hx-target="#cat-region" hx-swap="innerHTML"
+      hx-trigger="submit, change delay:250ms, input changed delay:450ms from:#cat-q"
+      hx-push-url="true" hx-indicator="#cat-region">
+  <input type="hidden" name="view" value="{{ view }}">
+  <input type="hidden" name="range" value="{{ report.key }}">
+  <input type="hidden" name="currency" value="{{ currency.code }}">
+  <div class="field field-search">
+    <label for="cat-q">Search</label>
+    <input id="cat-q" type="search" name="q" value="{{ filters.q }}" placeholder="Title, artist, ISRC or CP number" autocomplete="off">
+  </div>
+  <div class="field">
+    <label for="cat-artist">Artist</label>
+    <select id="cat-artist" name="artist">
+      <option value="">All 12 artists</option>
+      {% for artist in artists %}
+        <option value="{{ artist.id }}" {{ 'selected' if artist.id == filters.artist }}>{{ artist.name }}</option>
+      {% endfor %}
+    </select>
+  </div>
+  <div class="field">
+    <label for="cat-format">Format</label>
+    <select id="cat-format" name="format">
+      <option value="">All formats</option>
+      {% for format in formats %}
+        <option value="{{ format }}" {{ 'selected' if format == filters.format }}>{{ format }}</option>
+      {% endfor %}
+    </select>
+  </div>
+  <div class="field">
+    <label for="cat-status">Status</label>
+    <select id="cat-status" name="status">
+      <option value="">Any status</option>
+      {% for status in statuses %}
+        <option value="{{ status }}" {{ 'selected' if status == filters.status }}>{{ status|capitalize }}</option>
+      {% endfor %}
+    </select>
+  </div>
+  <div class="field">
+    <label for="cat-sort">Sort</label>
+    <select id="cat-sort" name="sort">
+      {% for key, label in [('release_date','Release date'),('streams','Streams'),('revenue','Revenue'),('artist','Artist'),('title','Title'),('format','Format'),('status','Status')] %}
+        <option value="{{ key }}" {{ 'selected' if key == sort }}>{{ label }}</option>
+      {% endfor %}
+    </select>
+  </div>
+  <div class="field field-dir">
+    <label for="cat-dir">Order</label>
+    <select id="cat-dir" name="dir">
+      <option value="desc" {{ 'selected' if dir == 'desc' }}>High to low</option>
+      <option value="asc" {{ 'selected' if dir == 'asc' }}>Low to high</option>
+    </select>
+  </div>
+  <button class="btn" type="submit">Apply</button>
+</form>
+
+<div id="cat-region" class="region" aria-live="polite">
+  {% include "partials/catalogue_results.html" %}
+</div>
+{% endblock %}

@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% block title %}Data quality — Copper &amp; Pine{% endblock %}
+
+{% block main %}
+<div class="page-head">
+  <div class="page-head-main">
+    <h1>Data quality</h1>
+    <p class="lede">The 4 December distributor import held back rows it could not match. Each row stays out of
+      the royalty run until someone fixes it here.</p>
+  </div>
+  <div class="page-head-side">
+    <p class="side-line">{{ resolved_count }} rows fixed this week</p>
+    <p class="side-note">Fixes write straight to the ledger. The count below falls as you work.</p>
+  </div>
+</div>
+
+<div id="dq-region" class="region" aria-live="polite">
+  {% include "partials/dq_table.html" %}
+</div>
+{% endblock %}

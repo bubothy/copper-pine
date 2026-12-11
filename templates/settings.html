@@ -1,0 +1,88 @@
+{% extends "base.html" %}
+{% block title %}Settings — Copper &amp; Pine{% endblock %}
+
+{% block main %}
+{% set cur = draft.currency if draft is defined else settings.currency %}
+{% set cur_range = draft.default_range if draft is defined else settings.default_range %}
+{% set cur_fee = draft.distribution_fee if draft is defined else settings.distribution_fee %}
+{% set cur_rate = draft.default_artist_rate if draft is defined else settings.default_artist_rate %}
+
+<div class="page-head">
+  <div class="page-head-main">
+    <h1>Settings</h1>
+    <p class="lede">Four values that every page reads. They are stored in the label database, not in your browser.</p>
+  </div>
+  <div class="page-head-side">
+    <p class="side-line">Effective now</p>
+    <p class="side-note">{{ settings.currency }} reporting, {{ presets[settings.default_range].label|lower }} by default,
+      {{ settings.distribution_fee }}% fee, {{ settings.default_artist_rate }}% fallback rate.</p>
+  </div>
+</div>
+
+{% if errors %}
+<ul class="error-list" role="alert">
+  {% for error in errors %}<li>{{ error }}</li>{% endfor %}
+</ul>
+{% endif %}
+
+<div class="settings-layout">
+  <form class="settings-form" method="post" action="/settings">
+    <input type="hidden" name="csrf" value="{{ csrf }}">
+
+    <fieldset class="fieldset">
+      <legend>Reporting</legend>
+      <div class="field">
+        <label for="set-currency">Currency</label>
+        <select id="set-currency" name="currency">
+          {% for code, meta in currencies.items() %}
+            <option value="{{ code }}" {{ 'selected' if code == cur }}>{{ code }} — {{ meta.label }}</option>
+          {% endfor %}
+        </select>
+        <p class="field-note">Converts from gross US dollars at the planning rate. It does not re-price the ledger.</p>
+      </div>
+      <div class="field">
+        <label for="set-range">Default period</label>
+        <select id="set-range" name="default_range">
+          {% for key, meta in presets.items() %}
+            <option value="{{ key }}" {{ 'selected' if key == cur_range }}>{{ meta.label }}</option>
+          {% endfor %}
+        </select>
+        <p class="field-note">What every page opens on. The period control in the header overrides it for one visit.</p>
+      </div>
+    </fieldset>
+
+    <fieldset class="fieldset">
+      <legend>Royalty assumptions</legend>
+      <div class="field">
+        <label for="set-fee">Distribution fee, percent</label>
+        <input id="set-fee" type="number" name="distribution_fee" min="0" max="40" step="0.5" value="{{ cur_fee }}">
+        <p class="field-note">Taken off gross streaming revenue before any split. The distributor charges 15% under
+          the current agreement; raise it to model a worse deal.</p>
+      </div>
+      <div class="field">
+        <label for="set-rate">Fallback artist rate, percent</label>
+        <input id="set-rate" type="number" name="default_artist_rate" min="5" max="50" step="0.5" value="{{ cur_rate }}">
+        <p class="field-note">Used only where neither the release nor the artist has a contracted rate. June Alder
+          and Fleet Meridian are on the fallback now.</p>
+      </div>
+    </fieldset>
+
+    <div class="form-actions">
+      <button class="btn btn-accent" type="submit">Save settings</button>
+      <a class="text-link" href="/royalties">See the effect on royalties</a>
+    </div>
+  </form>
+
+  <aside class="settings-aside">
+    <h2>What moves when you save</h2>
+    <dl class="fact-list">
+      <div><dt>Currency</dt><dd>Every figure on all seven pages, and the CSV.</dd></div>
+      <div><dt>Default period</dt><dd>Only the period each page opens on.</dd></div>
+      <div><dt>Distribution fee</dt><dd>Net revenue, platform bars, royalties and recoupment.</dd></div>
+      <div><dt>Fallback rate</dt><dd>Royalties for two artists without a contracted rate.</dd></div>
+    </dl>
+    <p class="footnote">Rates are planning rates fixed for the month, not a live FX feed. The distributor
+      settles in dollars, so changing currency re-labels the same ledger.</p>
+  </aside>
+</div>
+{% endblock %}

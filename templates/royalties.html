@@ -1,0 +1,54 @@
+{% extends "base.html" %}
+{% block title %}Royalties — Copper &amp; Pine{% endblock %}
+
+{% block main %}
+<div class="page-head">
+  <div class="page-head-main">
+    <h1>Royalties</h1>
+    <p class="lede">Splits are calculated per release, then advances are recouped before anything is paid.
+      This is the statement run for {{ report.label }}.</p>
+  </div>
+  <div class="page-head-side">
+    <p class="side-line">{{ rows|length }} artists</p>
+    <p class="side-note">{{ fee_pct }}% distribution fee. Default rate {{ default_rate }}%.</p>
+  </div>
+</div>
+
+<div class="toolbar">
+  <form class="filters filters-royalties" method="get" action="/royalties"
+        hx-get="/royalties" hx-target="#roy-region" hx-swap="innerHTML"
+        hx-trigger="submit, change delay:200ms, input changed delay:450ms from:#roy-q"
+        hx-push-url="true" hx-indicator="#roy-region">
+    <input type="hidden" name="range" value="{{ report.key }}">
+    <input type="hidden" name="currency" value="{{ currency.code }}">
+    <div class="field">
+      <label for="roy-q">Artist</label>
+      <input id="roy-q" type="search" name="q" value="{{ filters.q }}" placeholder="Filter by name" autocomplete="off">
+    </div>
+    <div class="field">
+      <label for="roy-status">Position</label>
+      <select id="roy-status" name="status">
+        {% for key, label in statuses %}
+          <option value="{{ key }}" {{ 'selected' if key == filters.status }}>{{ label }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <button class="btn" type="submit">Apply</button>
+  </form>
+  <a class="btn btn-accent" href="{{ csv_url }}">Download CSV</a>
+</div>
+
+<div id="roy-region" class="region" aria-live="polite">
+  {% include "partials/royalties_table.html" %}
+</div>
+
+<section class="maths-note">
+  <h2>How the numbers are built</h2>
+  <p>Each release's gross streaming revenue is reduced by the {{ fee_pct }}% distribution fee, converted at
+    the reporting currency, then multiplied by the artist rate in force for that release and by each credited
+    artist's share. The result is an artist's earnings for the period.</p>
+  <p>Unrecouped advance balances are settled first. The balance at the start of the period is the advance less
+    everything that artist earned in earlier months, so a range always gives the same answer. Only what remains
+    after recoupment is payable.</p>
+</section>
+{% endblock %}
