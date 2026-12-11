@@ -1,0 +1,54 @@
+{% from "macros/ui.html" import board_skeleton %}
+{{ board_skeleton() }}
+<div class="region-body">
+  <div class="board">
+    {% for column in columns %}
+    <section class="stage" aria-labelledby="stage-heading-{{ column.key }}">
+      <div class="stage-head">
+        <h2 id="stage-heading-{{ column.key }}">{{ column.label }}</h2>
+        <span class="stage-count numeric">{{ column.members|length }}</span>
+      </div>
+      <div class="stage-list" data-stage-list="{{ column.key }}">
+        {% for artist in column.members %}
+        <article class="ar-card" data-ar="{{ artist.id }}" data-stage="{{ column.key }}">
+          <h3 class="ar-name">{{ artist.name }}</h3>
+          <p class="ar-meta">
+            <span>{{ artist.city }}</span>
+            <span class="ar-potential">Score {{ artist.potential }}/5</span>
+          </p>
+          <p class="ar-source">{{ artist.source }}. Added {{ artist.added|day }}.</p>
+          <p class="ar-note">{{ artist.note }}</p>
+
+          <details class="ar-notes">
+            <summary>Notes <span class="count numeric">{{ notes[artist.id]|length }}</span></summary>
+            <div id="notes-{{ artist.id }}" class="notes-region">
+              {% with ar_id=artist.id, notes_list=notes[artist.id] %}
+                {% include "partials/ar_notes.html" %}
+              {% endwith %}
+            </div>
+          </details>
+
+          <form class="ar-move" method="post" action="/ar/{{ artist.id }}/stage"
+                hx-post="/ar/{{ artist.id }}/stage" hx-target="#ar-board" hx-swap="innerHTML"
+                hx-indicator="#ar-board" data-optimistic-stage data-card="{{ artist.id }}">
+            <input type="hidden" name="csrf" value="{{ csrf }}">
+            <label class="sr-only" for="stage-{{ artist.id }}">Move {{ artist.name }} to stage</label>
+            <select id="stage-{{ artist.id }}" name="stage">
+              {% for key, label in stages %}
+                <option value="{{ key }}" {{ 'selected' if key == column.key }}>{{ label }}</option>
+              {% endfor %}
+            </select>
+            <button class="btn btn-quiet" type="submit">Move</button>
+          </form>
+        </article>
+        {% endfor %}
+        {% if not column.members %}
+          <p class="stage-empty">Nobody at {{ column.label|lower }}. Cards land here when a stage changes.</p>
+        {% endif %}
+      </div>
+    </section>
+    {% endfor %}
+  </div>
+  <p class="footnote">Stage changes post to the server and rebuild the board. The card moves as soon as you
+    submit; if the server rejects the change, the board reloads from the saved state.</p>
+</div>

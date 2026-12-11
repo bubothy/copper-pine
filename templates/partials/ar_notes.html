@@ -1,0 +1,25 @@
+{% if notes_list %}
+<ol class="timeline">
+  {% for note in notes_list %}
+  <li class="timeline-item">
+    <p class="timeline-meta">{{ note.day|day }} <span class="timeline-author">{{ note.author }}</span></p>
+    <p class="timeline-body">{{ note.body }}</p>
+  </li>
+  {% endfor %}
+</ol>
+{% else %}
+<p class="prose-muted">No notes yet. The first call usually lands here.</p>
+{% endif %}
+
+<form class="note-form" method="post" action="/ar/{{ ar_id }}/notes"
+      hx-post="/ar/{{ ar_id }}/notes" hx-target="#notes-{{ ar_id }}" hx-swap="innerHTML">
+  <input type="hidden" name="csrf" value="{{ csrf }}">
+  <label class="sr-only" for="note-body-{{ ar_id }}">Add a note</label>
+  <textarea id="note-body-{{ ar_id }}" name="body" rows="2" placeholder="What was said, and what happens next">{{ draft or '' }}</textarea>
+  <div class="note-form-foot">
+    <label class="note-author-label" for="note-author-{{ ar_id }}">Initials</label>
+    <input id="note-author-{{ ar_id }}" class="note-author" type="text" name="author" value="Kate" maxlength="12">
+    <button class="btn" type="submit">Add note</button>
+  </div>
+  {% if note_error %}<p class="field-error" role="alert">{{ note_error }}</p>{% endif %}
+</form>

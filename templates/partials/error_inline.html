@@ -1,0 +1,12 @@
+{% from "macros/ui.html" import table_skeleton %}
+<div class="error-inline" role="alert">
+  <p class="error-inline-title">This view could not be built</p>
+  <p class="error-inline-body">
+    The {{ region }} query stopped before it returned rows. Nothing was saved.
+    {% if request.query_params.get('fail') %}This is the forced error state from ?fail=1.{% endif %}
+  </p>
+  <div class="form-actions">
+    <a class="btn btn-accent" href="{{ retry_url }}">Try again</a>
+    <a class="text-link" href="/{{ 'catalogue' if region == 'catalogue' else '' }}">Leave this view</a>
+  </div>
+</div>

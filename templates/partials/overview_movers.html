@@ -1,0 +1,33 @@
+{% from "macros/ui.html" import movers_skeleton %}
+{% set list = movers_revenue if metric == 'revenue' else movers %}
+{{ movers_skeleton() }}
+<div class="region-body">
+  {% if list %}
+  <table class="data-table movers-table">
+    <caption class="sr-only">Releases with the largest change in {{ 'revenue' if metric == 'revenue' else 'streams' }} against November 2026</caption>
+    <thead>
+      <tr>
+        <th scope="col">Release</th>
+        <th scope="col" class="numeric">{{ 'Revenue' if metric == 'revenue' else 'Streams' }}</th>
+        <th scope="col" class="numeric">Change</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for item in list %}
+      <tr>
+        <td>
+          <a class="row-title" href="/catalogue/{{ item.id }}">{{ item.title }}</a>
+          <span class="cell-meta">{{ item.artist }}</span>
+        </td>
+        <td class="numeric">{{ item.now|money(currency) if metric == 'revenue' else item.now|num }}</td>
+        <td class="numeric">{{ item.delta|money(currency, 0, true) if metric == 'revenue' else item.delta|round(0)|int|num }}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  <p class="footnote">Releases with a November baseline only, so a brand new delivery does not lead the list.
+    {{ 'Revenue is gross, before the distribution fee.' if metric == 'revenue' }}</p>
+  {% else %}
+  <p class="empty-inline">No release moved this month.</p>
+  {% endif %}
+</div>
