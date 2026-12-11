@@ -1,0 +1,88 @@
+{% from "macros/ui.html" import table_skeleton, status_word %}
+{{ table_skeleton(7, 14, 'Sorting ' ~ total ~ ' releases') }}
+<div class="region-body">
+  {% if rows %}
+  <div class="table-wrap">
+    <table class="data-table catalogue-table">
+      <caption class="sr-only">Catalogue of releases with streams and gross revenue for {{ report.label }}</caption>
+      <thead>
+        <tr>
+          <th scope="col" aria-sort="{{ 'descending' if sort == 'artist' and dir == 'desc' else ('ascending' if sort == 'artist' else 'none') }}">
+            <a href="/catalogue?{{ qs(sort='artist', dir=('asc' if sort == 'artist' and dir == 'desc' else 'desc'), page='') }}"
+               hx-get="/catalogue?{{ qs(sort='artist', dir=('asc' if sort == 'artist' and dir == 'desc' else 'desc'), page='') }}"
+               hx-target="#cat-region" hx-push-url="true">Artist</a>
+          </th>
+          <th scope="col">Release</th>
+          <th scope="col">Format</th>
+          <th scope="col" aria-sort="{{ 'descending' if sort == 'release_date' and dir == 'desc' else ('ascending' if sort == 'release_date' else 'none') }}">
+            <a href="/catalogue?{{ qs(sort='release_date', dir=('asc' if sort == 'release_date' and dir == 'desc' else 'desc'), page='') }}"
+               hx-get="/catalogue?{{ qs(sort='release_date', dir=('asc' if sort == 'release_date' and dir == 'desc' else 'desc'), page='') }}"
+               hx-target="#cat-region" hx-push-url="true">Released</a>
+          </th>
+          <th scope="col" class="numeric" aria-sort="{{ 'descending' if sort == 'streams' and dir == 'desc' else ('ascending' if sort == 'streams' else 'none') }}">
+            <a href="/catalogue?{{ qs(sort='streams', dir=('asc' if sort == 'streams' and dir == 'desc' else 'desc'), page='') }}"
+               hx-get="/catalogue?{{ qs(sort='streams', dir=('asc' if sort == 'streams' and dir == 'desc' else 'desc'), page='') }}"
+               hx-target="#cat-region" hx-push-url="true">Streams</a>
+          </th>
+          <th scope="col" class="numeric" aria-sort="{{ 'descending' if sort == 'revenue' and dir == 'desc' else ('ascending' if sort == 'revenue' else 'none') }}">
+            <a href="/catalogue?{{ qs(sort='revenue', dir=('asc' if sort == 'revenue' and dir == 'desc' else 'desc'), page='') }}"
+               hx-get="/catalogue?{{ qs(sort='revenue', dir=('asc' if sort == 'revenue' and dir == 'desc' else 'desc'), page='') }}"
+               hx-target="#cat-region" hx-push-url="true">Gross</a>
+          </th>
+          <th scope="col">Status</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for row in rows %}
+        <tr>
+          <td class="cell-artist">{{ row.artist }}</td>
+          <td>
+            <a class="row-title" href="/catalogue/{{ row.id }}">{{ row.title }}</a>
+            <span class="cell-meta">{{ row.catalogue_no }}<span class="only-mobile"> — {{ row.status|capitalize }}</span>{% if row.open_issues %} — {{ row.open_issues }} import {{ 'row' if row.open_issues == 1 else 'rows' }} open{% endif %}</span>
+          </td>
+          <td>{{ row.format }}</td>
+          <td class="cell-date">{{ row.release_date|day }}</td>
+          <td class="numeric">{{ row.streams|num }}</td>
+          <td class="numeric">{{ row.gross|money(currency) }}</td>
+          <td class="cell-status">
+            {{ status_word(row.status) }}
+            {% if row.isrc is none %}<span class="flag flag-warn">No ISRC</span>{% endif %}
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+  <div class="pager">
+    <p class="pager-count">Rows {{ offset + 1 }}–{{ offset + rows|length }} of {{ total }}</p>
+    <div class="pager-links">
+      {% if page_no > 1 %}
+        <a class="pager-link" href="/catalogue?{{ qs(page=page_no - 1) }}"
+           hx-get="/catalogue?{{ qs(page=page_no - 1) }}" hx-target="#cat-region" hx-push-url="true">Previous</a>
+      {% else %}
+        <span class="pager-link is-off">Previous</span>
+      {% endif %}
+      <span class="pager-position">Page {{ page_no }} of {{ pages }}</span>
+      {% if page_no < pages %}
+        <a class="pager-link" href="/catalogue?{{ qs(page=page_no + 1) }}"
+           hx-get="/catalogue?{{ qs(page=page_no + 1) }}" hx-target="#cat-region" hx-push-url="true">Next</a>
+      {% else %}
+        <span class="pager-link is-off">Next</span>
+      {% endif %}
+    </div>
+  </div>
+  {% else %}
+    <div class="empty-state" role="status">
+      <p class="empty-title">No releases match these filters</p>
+      <p class="empty-body">
+        {% if filters.q %}Nothing in the catalogue matches “{{ filters.q }}”.
+        {% elif filters.status or filters.format or filters.artist %}The {{ filters.format or 'selected' }} filter
+          leaves nothing in {{ report.label }}.
+        {% else %}This saved view is empty for {{ report.label }}.{% endif %}
+        Widen the period, or go back to the full catalogue.
+      </p>
+      <a class="btn btn-accent" href="/catalogue?{{ qs(view='all', q='', artist='', format='', status='', page='', sort='streams', dir='desc') }}">Show all 240 releases</a>
+    </div>
+  {% endif %}
+</div>

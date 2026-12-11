@@ -1,0 +1,131 @@
+{% from "macros/ui.html" import table_skeleton %}
+{{ table_skeleton(8, 9, 'Reconciling ' ~ rows|length ~ ' artists') }}
+<div class="region-body">
+  {% if rows %}
+  <div class="table-wrap">
+    <table class="data-table royalty-table">
+      <caption class="sr-only">Artist reconciliation for {{ report.label }}, {{ currency.code }}</caption>
+      <thead>
+        <tr>
+          <th scope="col">Artist</th>
+          <th scope="col" class="numeric">Rate</th>
+          <th scope="col" class="numeric">Net earned</th>
+          <th scope="col" class="numeric">Unrecouped at start</th>
+          <th scope="col" class="numeric">Recouped</th>
+          <th scope="col" class="numeric">Payable</th>
+          <th scope="col">Status</th>
+          <th scope="col"></th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for row in rows %}
+        <tr class="artist-row" id="artist-{{ row.id }}">
+          <th scope="row" class="artist-cell">
+            <button class="expander" type="button" aria-expanded="false" aria-controls="detail-{{ row.id }}"
+                    aria-label="Show the releases behind {{ row.name }}" data-expander>
+              <svg width="9" height="9" viewBox="0 0 9 9" aria-hidden="true" focusable="false"><path d="M3 1l4 3.5L3 8" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            </button>
+            <span class="artist-name">{{ row.name }}</span>
+            <span class="cell-meta">{{ row.kind }} — {{ row.releases|length }} {{ 'release' if row.releases|length == 1 else 'releases' }} in this run<span class="only-mobile"> — {{ 'Disputed' if row.disputed else ('Recouping' if row.status == 'recouping' else 'Clear') }}</span></span>
+          </th>
+          <td class="numeric">{{ (row.rate_display * 100)|round(1)|num }}%</td>
+          <td class="numeric">{{ row.earned|money(currency, 2) }}</td>
+          <td class="numeric">{{ row.balance_before|money(currency, 2) }}</td>
+          <td class="numeric">{{ row.recoup|money(currency, 2) }}</td>
+          <td class="numeric cell-payable">{{ row.payable|money(currency, 2) }}</td>
+          <td class="cell-status">
+            {% if row.status == 'disputed' %}<span class="flag flag-danger">Disputed</span>
+            {% elif row.status == 'recouping' %}<span class="muted-word">Still recouping</span>
+            {% else %}<span class="flag flag-ok">Advance clear</span>{% endif %}
+          </td>
+          <td class="cell-action">
+            <form method="post" action="/royalties/{{ row.id }}/dispute">
+              <input type="hidden" name="csrf" value="{{ csrf }}">
+              <input type="hidden" name="action" value="{{ 'clear' if row.disputed else 'raise' }}">
+              <input type="hidden" name="reason" value="{{ 'Cleared by finance' if row.disputed else 'Flagged from the reconciliation table' }}">
+              <input type="hidden" name="next" value="/royalties?{{ qs() }}">
+              <button class="text-button" type="submit">{{ 'Withdraw' if row.disputed else 'Dispute' }}</button>
+            </form>
+          </td>
+        </tr>
+        <tr class="detail-row" id="detail-{{ row.id }}" hidden>
+          <td colspan="8">
+            <div class="detail-panel">
+              <div class="detail-head">
+                <h3>Every release behind {{ row.name }}'s {{ row.earned|money(currency, 2) }}</h3>
+                <p class="detail-note">
+                  Advance {{ row.advance|money(currency) }}. Recouped
+                  {{ row.recouped_pct|round(0)|int }}% before this period,
+                  {{ row.balance_after|money(currency) }} still open after it.
+                </p>
+              </div>
+              <table class="data-table inner-table">
+                <thead>
+                  <tr>
+                    <th scope="col">Release</th>
+                    <th scope="col">Format</th>
+                    <th scope="col" class="numeric">Share</th>
+                    <th scope="col" class="numeric">Rate</th>
+                    <th scope="col" class="numeric">Earned</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {% for item in row.releases %}
+                  <tr>
+                    <td>
+                      <a class="row-title" href="/catalogue/{{ item.release_id }}">{{ item.title }}</a>
+                      <span class="cell-meta">{{ item.catalogue_no }} — {{ item.primary_artist }}</span>
+                    </td>
+                    <td>{{ item.format }}</td>
+                    <td class="numeric">{{ item.share_pct|num(0) }}%</td>
+                    <td class="numeric">{{ (item.rate * 100)|round(1)|num }}%</td>
+                    <td class="numeric">{{ item.period_amount|money(currency, 2) }}</td>
+                  </tr>
+                  {% endfor %}
+                </tbody>
+              </table>
+              {% if row.disputed and row.dispute %}
+                <p class="dispute-note"><span class="flag flag-danger">Disputed</span>
+                  {{ row.dispute.reason }} Raised {{ row.dispute.raised_on|day }}.</p>
+              {% else %}
+                <form class="dispute-form" method="post" action="/royalties/{{ row.id }}/dispute">
+                  <input type="hidden" name="csrf" value="{{ csrf }}">
+                  <input type="hidden" name="action" value="raise">
+                  <input type="hidden" name="next" value="/royalties?{{ qs() }}">
+                  <label for="reason-{{ row.id }}">Reason for dispute</label>
+                  <input id="reason-{{ row.id }}" type="text" name="reason" placeholder="What is wrong with this statement?">
+                  <button class="btn" type="submit">Flag dispute</button>
+                </form>
+              {% endif %}
+            </div>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+      <tfoot>
+        <tr>
+          <th scope="row">All {{ rows|length }} artists</th>
+          <td></td>
+          <td class="numeric">{{ totals.earned|money(currency, 2) }}</td>
+          <td></td>
+          <td class="numeric">{{ totals.recoup|money(currency, 2) }}</td>
+          <td class="numeric cell-payable">{{ totals.payable|money(currency, 2) }}</td>
+          <td colspan="2" class="cell-status">{{ totals.balance|money(currency) }} unrecouped</td>
+        </tr>
+      </tfoot>
+    </table>
+  </div>
+  <p class="footnote">Payable is what the run will pay out. The CSV contains the same rows with the selected
+    filters, plus a total line.</p>
+  {% else %}
+  <div class="empty-state" role="status">
+    <p class="empty-title">No artists in this view</p>
+    <p class="empty-body">
+      {% if filters.q %}No artist name contains “{{ filters.q }}”.
+      {% else %}No artist is at the “{{ filters.status }}” position for {{ report.label }}.
+        That can happen when every advance is still open.{% endif %}
+    </p>
+    <a class="btn btn-accent" href="/royalties?{{ qs(q='', status='all') }}">Show all artists</a>
+  </div>
+  {% endif %}
+</div>

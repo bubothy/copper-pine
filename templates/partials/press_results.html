@@ -1,0 +1,83 @@
+{% from "macros/charts.html" import sparkline %}
+{% from "macros/ui.html" import table_skeleton %}
+{{ table_skeleton(5, 8, 'Loading outlet trends') }}
+<div class="region-body">
+  <section class="outlet-section">
+    <div class="section-head">
+      <h2>Outlets</h2>
+      <p class="section-note">Reach in the 90 days to 11 Dec 2026, with the weekly shape</p>
+    </div>
+    <div class="table-wrap">
+      <table class="data-table outlet-table">
+        <caption class="sr-only">Outlet reach and 90-day trend</caption>
+        <thead>
+          <tr>
+            <th scope="col">Outlet</th>
+            <th scope="col">Type</th>
+            <th scope="col" class="numeric">Reach, 90 days</th>
+            <th scope="col" class="numeric">Change</th>
+            <th scope="col">90-day shape</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for outlet in outlets %}
+          <tr>
+            <td>
+              <span class="row-title">{{ outlet.name }}</span>
+              <span class="cell-meta">{{ outlet.country }}</span>
+            </td>
+            <td>{{ outlet.kind|capitalize }}</td>
+            <td class="numeric">{{ outlet.reach_now|num }}</td>
+            <td class="numeric">{{ outlet.change|pct(1, true) }}</td>
+            <td class="spark-cell">
+              {{ sparkline(outlet.spark, outlet.name ~ ' reach, 90 days to 11 Dec 2026, weekly average') }}
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="coverage-section">
+    <div class="section-head">
+      <h2>Coverage</h2>
+      <p class="section-note">
+        {% if kind == 'all' %}Every item in the last four months{% else %}{{ kind|capitalize }} only{% endif %}
+        — {{ coverage|length }} items
+      </p>
+    </div>
+    {% if coverage %}
+    <div class="table-wrap">
+      <table class="data-table coverage-table">
+        <caption class="sr-only">Coverage items in the last four months</caption>
+        <thead>
+          <tr>
+            <th scope="col">Date</th>
+            <th scope="col">Outlet</th>
+            <th scope="col">Item</th>
+            <th scope="col">Artist</th>
+            <th scope="col" class="numeric">Reach</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for item in coverage %}
+          <tr>
+            <td class="cell-date">{{ item.day|day_month }}</td>
+            <td>{{ item.outlet }}</td>
+            <td>
+              {{ item.headline }}
+              {% if item.catalogue_no %}<span class="cell-meta">{{ item.catalogue_no }} — {{ item.title }}</span>{% endif %}
+            </td>
+            <td>{{ item.artist or 'Various' }}</td>
+            <td class="numeric">{{ item.reach|num }}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% else %}
+      <p class="empty-inline">No {{ kind }} items in this window. Try another outlet type.</p>
+    {% endif %}
+  </section>
+</div>
