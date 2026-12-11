@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}Copper &amp; Pine{% endblock %}</title>
+  <link rel="icon" href="/static/favicon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500&family=Spectral:wght@500&family=IBM+Plex+Mono:wght@400;500&display=swap">
+  <link rel="stylesheet" href="/static/app.css">
+  <script src="https://unpkg.com/htmx.org@1.9.12/dist/htmx.min.js" defer></script>
+  <script src="/static/app.js" defer></script>
+</head>
+<body>
+<a class="skip-link" href="#main">Skip to content</a>
+
+<header class="masthead wrap">
+  <div class="masthead-row">
+    <div class="brand-block">
+      <a class="brand" href="/">Copper &amp; Pine</a>
+      <p class="brand-note">Independent record label, Portland OR. Distributor ledger imported 11 Dec 2026, 06:40.</p>
+    </div>
+    <form class="scope" method="get" action="{{ path }}" aria-label="Reporting scope">
+      {% for key, value in query.items() if key not in ('range', 'currency', 'fail', 'slow') %}
+        <input type="hidden" name="{{ key }}" value="{{ value }}">
+      {% endfor %}
+      <div class="scope-field">
+        <label for="scope-range">Period</label>
+        <select id="scope-range" name="range" onchange="this.form.requestSubmit()">
+          {% for key, meta in presets.items() %}
+            <option value="{{ key }}" {{ 'selected' if key == report.key }}>{{ meta.label }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="scope-field">
+        <label for="scope-currency">Currency</label>
+        <select id="scope-currency" name="currency" onchange="this.form.requestSubmit()">
+          {% for code, meta in currencies.items() %}
+            <option value="{{ code }}" {{ 'selected' if code == currency.code }}>{{ code }} {{ meta.symbol }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <button class="btn btn-quiet scope-apply" type="submit">Apply</button>
+    </form>
+  </div>
+
+  <nav class="tabs" aria-label="Sections">
+    {% for href, label, key in nav %}
+      <a href="{{ href }}" {% if path == href or (href != '/' and path.startswith(href)) %}aria-current="page"{% endif %}>{{ label|safe }}</a>
+    {% endfor %}
+  </nav>
+</header>
+
+<main id="main" class="wrap" tabindex="-1">
+  {% if flash %}
+    <p class="flash flash-{{ flash.kind }}" role="status">{{ flash.text }}</p>
+  {% endif %}
+  {% block main %}{% endblock %}
+</main>
+
+<footer class="wrap site-foot">
+  <p><span class="foot-brand">Copper &amp; Pine</span> Ledger: distributor export dated 11 Dec 2026. December is provisional until the 5 January statement.</p>
+  <p>Conversion uses fixed planning rates: GBP 0.79 and EUR 0.92 to the dollar. Royalty figures use the fee and rate in <a href="/settings">settings</a>.</p>
+</footer>
+</body>
+</html>
